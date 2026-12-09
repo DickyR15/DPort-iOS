@@ -22,6 +22,8 @@ jobs:
           set -euo pipefail
           sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
+          xcodebuild -showsdks
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Install build tools
         run: brew install xcodegen imagemagick librsvg
@@ -47,6 +49,7 @@ jobs:
           python3 ../scripts/apply_dport_build39.py
           python3 ../scripts/fix_localdevvpn_build52.py
           python3 ../scripts/fix_ui_build69.py
+          python3 ../scripts/port_locus_103_vpn.py
           # Build guard: the third top map button must be Nearby Places, not draw mode.
           echo "---- MapHomeView toolbar after patches ----"
           nl -ba Locus/Features/Map/MapHomeView.swift | sed -n '260,305p'
@@ -105,6 +108,12 @@ jobs:
           grep -q 'func redirectRoute' Locus/Engine/SpoofSession.swift
           grep -q 'via waypoints' Locus/Engine/RouteBuilder.swift
           grep -q 'RoutePlannerSheet' Locus/Features/Map/MapHomeView.swift
+          grep -q 'udpRouteSourceAddress(for: target)' Locus/Support/LocalDevVPN.swift
+          grep -q 'stored.split(separator:' Locus/Engine/DeviceTunnel.swift
+          grep -q 'rp_pairing_file_read' Locus/Engine/LocationEngine.swift
+          grep -q 'tunnel_create_rppairing' Locus/Engine/LocationEngine.swift
+          grep -q 'task(id: dportVPNScenePhase)' Locus/Features/Map/RootView.swift
+          grep -q 'Developer tunnel creation failed; native code:' Locus/Engine/LocationEngine.swift
           echo "DPort source hardening audit: PASS"
 
       - name: Generate Xcode project
@@ -182,13 +191,19 @@ jobs:
 
           正式穩定版。
 
+          ## 本次更新（2026-12-09）
+          - 整合 Locus 1.0.3 的 VPN 路由偵測及 CIDR IP 相容性修正。
+          - 前景自動刷新 VPN 狀態，區分開發者通道建立失敗與 VPN 連線狀態。
+          - 改善定位成功提示及原生錯誤代碼記錄。
+          - Run 293 建置成功，使用者確認實機運作正常。
+
           ## 核心功能
           - GPS 位置模擬與更新定位
           - GPS 搖桿與步行／跑步／腳踏車／開車模式
           - LocalDevVPN 狀態與連線提示
           - 附近地點搜尋
           - 地圖繪製路徑
-          - 路線規劃
+          - 路線規劃、途經點、暫停／繼續、反轉及重新規劃
           - GPX 匯入、匯出與路線播放
           - 我的最愛與最近使用
           - 定位圖釘保留
